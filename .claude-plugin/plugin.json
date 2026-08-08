@@ -1,0 +1,8 @@
+{
+  "name": "narrator",
+  "description": "Navigation and review companion for Claude Code's screen-reader mode: a local accessible web page with one heading per turn, structured diff review, and distinct attention earcons.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Claude impact event build"
+  }
+}
