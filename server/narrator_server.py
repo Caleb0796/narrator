@@ -198,6 +198,9 @@ class Session:
         if key not in self.current_articles:
             self.current_articles[key] = {"parts": [], "rev": 0}
             self.turns.append({"id": f"t{self.turn_no}-{role}", "key": key})
+            if len(self.turns) > 400:  # bound memory on very long sessions
+                dropped = self.turns.pop(0)
+                self.current_articles.pop(dropped["key"], None)
         return self.current_articles[key]
 
     def add_user_text(self, text, from_hook=False):
@@ -391,6 +394,8 @@ def ingest_transcript_line(s, d):
             if bt == "text" and block.get("text", "").strip():
                 s.add_claude_text(block["text"])
             elif bt == "tool_use":
+                if len(s.pending_tools) > 200:  # results that never arrived
+                    s.pending_tools.pop(next(iter(s.pending_tools)))
                 s.pending_tools[block.get("id")] = {
                     "name": block.get("name", "tool"),
                     "input": block.get("input") or {},
@@ -439,6 +444,7 @@ def handle_event(event):
 
     if s.status == "Stalled" and name in ("UserPromptSubmit", "PostToolUse", "Stop"):
         s.stalled_announced = False
+        s.set_status("Working")
         s.announce("Narrator: activity resumed.")
     if name == "SessionStart":
         s.set_status("Ready")
